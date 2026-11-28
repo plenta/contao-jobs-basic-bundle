@@ -34,10 +34,6 @@ ArrayUtil::arrayInsert($GLOBALS['BE_MOD'], 1, [
     ],
 ]);
 
-if (defined('TL_MODE') && TL_MODE == 'BE') {
-    $GLOBALS['TL_CSS'][] = 'bundles/plentacontaojobsbasic/backend.css|static';
-}
-
 $GLOBALS['TL_MODELS'][PlentaJobsBasicOfferModel::getTable()] = PlentaJobsBasicOfferModel::class;
 $GLOBALS['TL_MODELS'][PlentaJobsBasicJobLocationModel::getTable()] = PlentaJobsBasicJobLocationModel::class;
 $GLOBALS['TL_MODELS'][PlentaJobsBasicOrganizationModel::getTable()] = PlentaJobsBasicOrganizationModel::class;
