@@ -41,6 +41,8 @@ class TlPlentaJobsBasicOffer
 
     protected EmploymentType $employmentTypeHelper;
 
+    private ?array $locationOptions = null;
+
     protected Slug $slugGenerator;
 
     protected RequestStack $requestStack;
@@ -121,7 +123,7 @@ class TlPlentaJobsBasicOffer
 
     public function jobLocationOptionsCallback(): array
     {
-        $jobLocations = PlentaJobsBasicJobLocationModel::findAll();
+        $jobLocations = PlentaJobsBasicJobLocationModel::findAll() ?? [];
 
         $return = [];
         foreach ($jobLocations as $jobLocation) {
@@ -272,27 +274,39 @@ class TlPlentaJobsBasicOffer
         return System::getContainer()->get('contao.intl.locales')->getLanguages();
     }
 
-    public function labelCallback(array $row, string $label, DataContainer $dc, array $labels): string
+    #[AsCallback(table: 'tl_plenta_jobs_basic_offer', target: 'list.label.label')]
+    public function labelCallback(array $row, string $label): string
     {
-        $jobLocations = [];
-        $locations = $this->jobLocationOptionsCallback();
-        $locationsArr = StringUtil::deserialize($row['jobLocation']);
-        foreach ($locationsArr as $location) {
-            $jobLocations[] = $locations[$location];
+        $this->locationOptions ??= $this->jobLocationOptionsCallback();
+
+        $locations = [];
+
+        foreach (StringUtil::deserialize($row['jobLocation'], true) as $id) {
+            $locations[] = $this->locationOptions[$id] ?? null;
         }
 
-        $jobEmploymentTypes = [];
-        $employmentTypes = $this->employmentTypeOptionsCallback();
-        $typesArr = StringUtil::deserialize($this->employmentTypeLoadCallback($row['employmentType'], $dc));
-        foreach ($typesArr as $type) {
-            $jobEmploymentTypes[] = $employmentTypes[$type];
+        $types = [];
+
+        foreach (json_decode((string) $row['employmentType'], true) ?: [] as $type) {
+            $types[] = $this->employmentTypeHelper->getEmploymentTypeName($type);
         }
 
-        $label = '<h2>'.$row['title'].'</h2>';
-        $label .= implode(' | ', $jobLocations);
-        $label .= ' | '.implode(', ', $jobEmploymentTypes);
+        $lang = $GLOBALS['TL_LANG'][self::TABLE];
+        $lines = [];
 
-        return $label;
+        if ($locations = array_filter($locations)) {
+            $lines[] = $lang['jobLocation'][0].': '.StringUtil::specialchars(implode(', ', $locations));
+        }
+
+        if ($types = array_filter($types)) {
+            $lines[] = $lang['employmentType'][0].': '.StringUtil::specialchars(implode(', ', $types));
+        }
+
+        if (empty($lines)) {
+            return $label;
+        }
+
+        return $label.'<div class="label-info">'.implode('<br>', $lines).'</div>';
     }
 
     public function getSerpUrl(PlentaJobsBasicOfferModel $offer): string
