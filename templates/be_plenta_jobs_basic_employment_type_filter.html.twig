@@ -1,0 +1,9 @@
+<fieldset class="tl_filter tl_subpanel">
+    {{ include('@Contao/backend/data_container/table/menu/_select.html.twig', {
+        name: name,
+        options: options,
+        active: active,
+        title: label,
+        auto_submit: true,
+    }) }}
+</fieldset>

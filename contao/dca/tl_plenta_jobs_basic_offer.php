@@ -32,10 +32,16 @@ $GLOBALS['TL_DCA']['tl_plenta_jobs_basic_offer'] = [
         'switchToEdit' => true,
         'markAsCopy' => 'title',
         'enableVersioning' => true,
-        'onload_callback' => [[
-            TlPlentaJobsBasicOffer::class,
-            'onShowInfoCallback',
-        ]],
+        'onload_callback' => [
+            [
+                TlPlentaJobsBasicOffer::class,
+                'onShowInfoCallback',
+            ],
+            [
+                TlPlentaJobsBasicOffer::class,
+                'applyEmploymentTypeFilter',
+            ],
+        ],
         'onsubmit_callback' => [[
             TlPlentaJobsBasicOffer::class,
             'saveCallbackGlobal',
@@ -52,7 +58,13 @@ $GLOBALS['TL_DCA']['tl_plenta_jobs_basic_offer'] = [
             'mode' => 2,
             'fields' => ['title'],
             'flag' => 1,
-            'panelLayout' => 'filter;sort,search,limit',
+            'panelLayout' => 'search,filter,employmentTypeFilter,sort,limit',
+            'panel_callback' => [
+                'employmentTypeFilter' => [
+                    TlPlentaJobsBasicOffer::class,
+                    'employmentTypeFilterPanel',
+                ],
+            ],
         ],
         'label' => [
             'fields' => ['title'],

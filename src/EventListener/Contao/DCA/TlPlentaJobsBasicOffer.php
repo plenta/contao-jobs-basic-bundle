@@ -5,7 +5,7 @@ declare(strict_types=1);
 /**
  * Plenta Jobs Basic Bundle for Contao Open Source CMS
  *
- * @copyright     Copyright (c) 2022, Plenta.io
+ * @copyright     Copyright (c) 2022-2026, Plenta.io
  * @author        Plenta.io <https://plenta.io>
  * @link          https://github.com/plenta/
  */
@@ -29,11 +29,16 @@ use Plenta\ContaoJobsBasic\Contao\Model\PlentaJobsBasicOfferModel;
 use Plenta\ContaoJobsBasic\Helper\EmploymentType;
 use Plenta\ContaoJobsBasic\Helper\NumberHelper;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\HttpFoundation\Session\Attribute\AttributeBagInterface;
 use Symfony\Component\Routing\RouterInterface;
 use Twig\Environment as TwigEnvironment;
 
 class TlPlentaJobsBasicOffer
 {
+    private const TABLE = 'tl_plenta_jobs_basic_offer';
+
+    private const EMPLOYMENT_TYPE_FILTER = 'employmentTypeFilter';
+
     protected EmploymentType $employmentTypeHelper;
 
     protected Slug $slugGenerator;
@@ -167,9 +172,61 @@ class TlPlentaJobsBasicOffer
         return serialize(json_decode($value));
     }
 
+    public function applyEmploymentTypeFilter(): void
+    {
+        $type = $this->getSessionBag()->get('filter')[self::TABLE][self::EMPLOYMENT_TYPE_FILTER] ?? null;
+
+        if ($type) {
+            $GLOBALS['TL_DCA'][self::TABLE]['list']['sorting']['filter'][] = ['employmentType LIKE ?', '%"'.$type.'"%'];
+        }
+    }
+
+    public function employmentTypeFilterPanel(DataContainer $dc): string
+    {
+        $sessionBag = $this->getSessionBag();
+        $session = $sessionBag->all();
+
+        if ('tl_filters' === Input::post('FORM_SUBMIT')) {
+            $type = (string) Input::post(self::EMPLOYMENT_TYPE_FILTER);
+
+            if ('' === $type || str_starts_with($type, 'tl_')) {
+                unset($session['filter'][self::TABLE][self::EMPLOYMENT_TYPE_FILTER]);
+            } else {
+                $session['filter'][self::TABLE][self::EMPLOYMENT_TYPE_FILTER] = $type;
+            }
+
+            $sessionBag->replace($session);
+
+            return '';
+        }
+
+        $active = $session['filter'][self::TABLE][self::EMPLOYMENT_TYPE_FILTER] ?? null;
+        $dc->setPanelState(null !== $active);
+
+        $labels = [];
+
+        foreach ($this->getUsedEmploymentTypes() as $type) {
+            $labels[$type] = $this->employmentTypeHelper->getEmploymentTypeName($type) ?? $type;
+        }
+
+        natcasesort($labels);
+
+        $options = [['value' => 'tl_'.self::EMPLOYMENT_TYPE_FILTER, 'label' => '-', 'selected' => false]];
+
+        foreach ($labels as $type => $label) {
+            $options[] = ['value' => $type, 'label' => $label, 'selected' => $type === $active];
+        }
+
+        return $this->twig->render('@PlentaContaoJobsBasic/be_plenta_jobs_basic_employment_type_filter.html.twig', [
+            'name' => self::EMPLOYMENT_TYPE_FILTER,
+            'label' => $GLOBALS['TL_LANG'][self::TABLE]['employmentType'][0],
+            'options' => $options,
+            'active' => null !== $active,
+        ]);
+    }
+
     public function saveCallbackGlobal(DataContainer $dc): void
     {
-        // Front end call
         if (!$dc instanceof DataContainer) {
             return;
         }
@@ -249,5 +306,25 @@ class TlPlentaJobsBasicOffer
     public function onPreviewButton(DataContainerOperation $operation)
     {
         $operation->setUrl($this->router->generate('contao_backend_preview', ['jobsBasicOffer' => $operation->getRecord()['id']]));
+    }
+
+    /**
+     * Returns all employment types that are assigned to at least one job.
+     */
+    private function getUsedEmploymentTypes(): array
+    {
+        $values = System::getContainer()
+            ->get('database_connection')
+            ->fetchFirstColumn('SELECT DISTINCT employmentType FROM '.self::TABLE)
+        ;
+
+        $types = array_map(static fn ($json) => json_decode((string) $json, true) ?: [], $values);
+
+        return array_map('strval', array_unique(array_merge(...$types)));
+    }
+
+    private function getSessionBag(): AttributeBagInterface
+    {
+        return $this->requestStack->getSession()->getBag('contao_backend');
     }
 }
