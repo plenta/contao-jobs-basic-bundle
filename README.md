@@ -23,16 +23,17 @@ composer require plenta/contao-jobs-basic-bundle
 
 ## System requirements
 
-- PHP: `^7.4 || ^8.1`
-- Contao: `^4.13` || `^5`
-- mvo/contao-group-widget `^1.4`
+- PHP: `^8.3`
+- Contao: `^5.7`
+- mvo/contao-group-widget `^1.5`
 
 ## Which version is right for you?
 
 | Contao Version | PHP Version | Jobs Version |
 |----------------|-------------|--------------|
 | 4.13.*         | \>= 7.4     | 2.*          |
-| 5.*            | \>= 8.1     | 3.*          |
+| 5.3.*          | \>= 8.1     | 3.0 - 3.1    |
+| 5.7.*          | \>= 8.3     | \>= 3.2      |
 
 
 ## Screenshots
