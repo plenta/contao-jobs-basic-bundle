@@ -109,6 +109,7 @@ class JobOfferReaderController extends AbstractFrontendModuleController
         $this->buildCanonical($request, $jobOffer);
 
         $content = '';
+        $renderedParts = [];
 
         if (\in_array('title', $parts, true)) {
             $template->headline = ['text' => StringUtil::stripInsertTags($metaFields['title']), 'tag_name' => $model->plentaJobsBasicHeadlineTag];
@@ -160,10 +161,12 @@ class JobOfferReaderController extends AbstractFrontendModuleController
 
             $this->eventDispatcher->dispatch($event, $event::NAME);
 
-            $content .= $event->getContentResponse();
+            $renderedParts[$part] = $event->getContentResponse();
+            $content .= $renderedParts[$part];
         }
 
         $template->content = $content;
+        $template->parts = $renderedParts;
 
         $StructuredData = $this->googleForJobs->generatestructuredData($jobOffer);
 
