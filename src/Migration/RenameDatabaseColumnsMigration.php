@@ -40,7 +40,7 @@ class RenameDatabaseColumnsMigration extends AbstractMigration
 
     public function shouldRun(): bool
     {
-        $schemaManager = $this->database->getSchemaManager();
+        $schemaManager = $this->database->createSchemaManager();
 
         if (!$schemaManager->tablesExist(['tl_module'])) {
             return false;
@@ -63,7 +63,7 @@ class RenameDatabaseColumnsMigration extends AbstractMigration
 
     public function run(): MigrationResult
     {
-        $schemaManager = $this->database->getSchemaManager();
+        $schemaManager = $this->database->createSchemaManager();
         $columns = $schemaManager->listTableColumns('tl_module');
 
         foreach ($columns as $currentColumn) {

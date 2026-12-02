@@ -33,7 +33,7 @@ class RemoveFkConstraintsMigration extends \Contao\CoreBundle\Migration\Abstract
 
     public function shouldRun(): bool
     {
-        $schemaManager = $this->database->getSchemaManager();
+        $schemaManager = $this->database->createSchemaManager();
 
         foreach ($this->tables as $table) {
             if ($schemaManager->tablesExist([$table])) {
@@ -49,14 +49,14 @@ class RemoveFkConstraintsMigration extends \Contao\CoreBundle\Migration\Abstract
 
     public function run(): MigrationResult
     {
-        $schemaManager = $this->database->getSchemaManager();
+        $schemaManager = $this->database->createSchemaManager();
 
         foreach ($this->tables as $table) {
             if ($schemaManager->tablesExist([$table])) {
                 $foreignKeys = $schemaManager->listTableForeignKeys($table);
                 if (!empty($foreignKeys)) {
                     foreach ($foreignKeys as $foreignKey) {
-                        $schemaManager->dropForeignKey($foreignKey, $table);
+                        $schemaManager->dropForeignKey($foreignKey->getName(), $table);
                     }
                 }
             }
