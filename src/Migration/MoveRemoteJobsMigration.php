@@ -34,7 +34,7 @@ class MoveRemoteJobsMigration extends \Contao\CoreBundle\Migration\AbstractMigra
 
     public function shouldRun(): bool
     {
-        $schemaManager = $this->database->getSchemaManager();
+        $schemaManager = $this->database->createSchemaManager();
 
         if (!$schemaManager->tablesExist(['tl_plenta_jobs_basic_offer', 'tl_plenta_jobs_basic_job_location'])) {
             return false;
@@ -74,7 +74,7 @@ class MoveRemoteJobsMigration extends \Contao\CoreBundle\Migration\AbstractMigra
             $locations = StringUtil::deserialize($offer['jobLocation']);
             $newLocation = null;
             foreach ($locations as $location) {
-                $locationArr = $this->database->prepare('SELECT * FROM tl_plenta_jobs_basic_job_location WHERE id = ?')->executeQuery([$location])->fetchAssociative();
+                $locationArr = $this->database->executeQuery('SELECT * FROM tl_plenta_jobs_basic_job_location WHERE id = ?', [$location])->fetchAssociative();
                 if ('Telecommute' === $locationArr['jobTypeLocation']) {
                     $newLocation = null;
                     break;
@@ -100,7 +100,7 @@ class MoveRemoteJobsMigration extends \Contao\CoreBundle\Migration\AbstractMigra
                 }
 
                 foreach ($requirements as $requirement) {
-                    $remoteLocation = $this->database->prepare('SELECT * FROM tl_plenta_jobs_basic_job_location WHERE jobTypeLocation = ? AND pid = ? AND requirementType = ? AND requirementValue = ?')->executeQuery(['Telecommute', $locationArr['pid'], $requirement['key'], $requirement['value']])->fetchAssociative();
+                    $remoteLocation = $this->database->executeQuery('SELECT * FROM tl_plenta_jobs_basic_job_location WHERE jobTypeLocation = ? AND pid = ? AND requirementType = ? AND requirementValue = ?', ['Telecommute', $locationArr['pid'], $requirement['key'], $requirement['value']])->fetchAssociative();
                     if ($remoteLocation) {
                         $newLocation = $remoteLocation['id'];
                     } else {

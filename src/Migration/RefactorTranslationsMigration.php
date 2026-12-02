@@ -32,7 +32,7 @@ class RefactorTranslationsMigration extends \Contao\CoreBundle\Migration\Abstrac
 
     public function shouldRun(): bool
     {
-        $schemaManager = $this->database->getSchemaManager();
+        $schemaManager = $this->database->createSchemaManager();
 
         if (!$schemaManager->tablesExist(['tl_plenta_jobs_basic_offer_translation', 'tl_plenta_jobs_basic_offer'])) {
             return false;
@@ -74,7 +74,7 @@ class RefactorTranslationsMigration extends \Contao\CoreBundle\Migration\Abstrac
         $offers = $this->database->executeQuery('SELECT * FROM tl_plenta_jobs_basic_offer')->fetchAllAssociative();
 
         foreach ($offers as $offer) {
-            $translations = $this->database->prepare('SELECT * FROM tl_plenta_jobs_basic_offer_translation WHERE offer_id = ?')->executeQuery([$offer['id']])->fetchAllAssociative();
+            $translations = $this->database->executeQuery('SELECT * FROM tl_plenta_jobs_basic_offer_translation WHERE offer_id = ?', [$offer['id']])->fetchAllAssociative();
             if (!empty($translations)) {
                 $translationsArr = [];
                 foreach ($translations as $translation) {
@@ -91,8 +91,8 @@ class RefactorTranslationsMigration extends \Contao\CoreBundle\Migration\Abstrac
                     }
                 }
 
-                $this->database->prepare('UPDATE tl_plenta_jobs_basic_offer SET translations = ? WHERE id = ?')->executeStatement([serialize($translationsArr), $offer['id']]);
-                $this->database->prepare('DELETE FROM tl_plenta_jobs_basic_offer_translation WHERE offer_id = ?')->executeStatement([$offer['id']]);
+                $this->database->executeStatement('UPDATE tl_plenta_jobs_basic_offer SET translations = ? WHERE id = ?', [serialize($translationsArr), $offer['id']]);
+                $this->database->executeStatement('DELETE FROM tl_plenta_jobs_basic_offer_translation WHERE offer_id = ?', [$offer['id']]);
             }
         }
 

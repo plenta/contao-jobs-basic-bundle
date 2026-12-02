@@ -35,7 +35,7 @@ class BoolCharToIntMigration extends AbstractMigration
 
     public function shouldRun(): bool
     {
-        $schemaManager = $this->database->getSchemaManager();
+        $schemaManager = $this->database->createSchemaManager();
 
         if (!$schemaManager->tablesExist(['tl_plenta_jobs_basic_offer'])) {
             return false;
@@ -64,7 +64,7 @@ class BoolCharToIntMigration extends AbstractMigration
 
     public function run(): MigrationResult
     {
-        $schemaManager = $this->database->getSchemaManager();
+        $schemaManager = $this->database->createSchemaManager();
         $columns = $schemaManager->listTableColumns('tl_plenta_jobs_basic_offer');
 
         foreach ($columns as $currentColumn) {
